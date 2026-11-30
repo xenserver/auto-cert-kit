@@ -107,6 +107,10 @@ The certification kit requires a VM template (called Droid VM) to generate test 
   - Network connectivity to the XenServer host
   - No ISO mounted in the VM
 
+> **Note**:
+>
+> The VM needs the BaseOS, AppStream, and CRB (Rocky Linux 9) or PowerTools (Rocky Linux 8) repositories. It can reach them directly over the Internet, through a proxy, or through a local mirror. Before you run the script, confirm that the VM can reach the repositories.
+
 #### Using the script
 
 Run the following command on the pool coordinator host (Dom0):
