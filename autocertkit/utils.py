@@ -1274,10 +1274,10 @@ def ping(vm_ip, dst_vm_ip, interface, packet_size=1400,
     than the default, also run MTU discovery"""
 
     if packet_size > 1400:
-        cmd_str = "ping -I %s -s %d -c %d -M do %s" % \
+        cmd_str = "LC_ALL=C ping -I %s -s %d -c %d -M do %s" % \
             (interface, packet_size, count, dst_vm_ip)
     else:
-        cmd_str = "ping -I %s -s %d -c %d %s" % \
+        cmd_str = "LC_ALL=C ping -I %s -s %d -c %d %s" % \
             (interface, packet_size, count, dst_vm_ip)
     log.debug("Ping: %s" % cmd_str)
     result = ssh_command(vm_ip, username, password,
@@ -1296,7 +1296,7 @@ def ping_with_retry(session, vm_ref, mip, dst_vm_ip, interface, timeout=20, retr
     loss_re = re.compile(
         """.* (?P<loss>[0-9]+)% packet loss, .*""", re.S)  # NOSONAR
 
-    cmd_str = "ping -I %s -w %d %s" % (interface, timeout, dst_vm_ip)
+    cmd_str = "LC_ALL=C ping -I %s -w %d %s" % (interface, timeout, dst_vm_ip)
     cmd = binascii.hexlify(cmd_str.encode())
     for i in range(retry):
         log.debug("ping_with_retry %d/%d: %s" % (i, retry, cmd_str))
@@ -2698,13 +2698,14 @@ def wait_for_hosts(session, timeout=600):
             if rec['enabled'] and \
                     session.xenapi.host_metrics.get_live(rec['metrics']):
                 pif = get_management_interface(session, host)
-                dev = session.xenapi.PIF.get_device(pif)
+                dev = session.xenapi.network.get_bridge(
+                    session.xenapi.PIF.get_network(pif))
                 try:
                     dom0 = _find_control_domain(session, host)
                     _get_control_domain_ip(session, dom0, dev)
-                except:
-                    log.debug("Host %s(%s) is up but not live yet." %
-                              (hostname, hostuuid))
+                except Exception as e:
+                    log.debug("Host %s(%s) is up but not live yet: %s" %
+                              (hostname, hostuuid, e))
                     break
                 else:
                     log.debug("Host %s(%s) is up and live." %
@@ -2755,7 +2756,8 @@ def check_vm_ping_response(session, vm_ref, mip, count=3, timeout=300):
         # Make the local shell call
         log.debug("Checking for ping response from VM %s at %s" % (
             vm_ref, mip))
-        process = subprocess.Popen(call, stdout=subprocess.PIPE)    # NOSONAR
+        process = subprocess.Popen(call, stdout=subprocess.PIPE,    # NOSONAR
+                                   env=dict(os.environ, LC_ALL="C"))
         stdout, stderr = process.communicate()
         response = str(stdout).strip()
 
